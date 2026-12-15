@@ -1,237 +1,79 @@
 # Agents for Development
 
-Este repositório organiza os agentes que uso no desenvolvimento de software e serve como fonte central para instalar e atualizar esses agentes em qualquer máquina.
+Agentes do Claude Code que uso no desenvolvimento de software. Este repositório é a fonte central para instalar e atualizar os agentes em qualquer máquina.
 
-Cada agente fica acompanhado das instruções, hooks, templates ou configurações necessárias para funcionar. Assim, o mesmo conjunto pode ser instalado em diferentes computadores sem perder padronização.
+## Agentes
 
-## Conteúdo atual
+| Agente | O que faz | Faz push? |
+|---|---|---|
+| [`auditor-branch`](docs/auditor-branch.md) | Auditoria final da branch: formata, commita localmente, roda testes ou fluxos e verifica o escopo da tarefa | Nunca |
+| [`ATUALIZADOR_FEATURE_BRANCH`](agents/ATUALIZADOR_FEATURE_BRANCH.md) | Atualiza o feature branch com o main remoto, sem merge padrão, deixando-o com um só commit | Sim, com `--force`, só no feature branch |
 
-| Componente | Finalidade |
-|---|---|
-| `code-review/review.md` | Documento histórico com as orientações completas do primeiro agente de auditoria de branch |
+## Estrutura
 
-Os arquivos antigos de configuração podem ser usados como referência para criar ou converter novos agentes. O conteúdo original do README foi preservado em `code-review/review.md`.
+```
+agents/        um arquivo .md por agente
+hooks/         scripts Python que os agentes usam como proteção
+templates/     arquivos para copiar em cada projeto
+docs/          documentação detalhada de cada agente
+instalar.py    copia agentes e hooks para ~/.claude e ajusta os caminhos
+```
 
-## Pré-requisitos
+## Instalar em uma máquina nova
 
-Instale antes de continuar:
+Pré-requisitos: Git, Claude Code (`claude --version`) e Python 3 (`python --version` no Windows, `python3 --version` no Linux/macOS).
 
-- Git
-- Claude Code, com o comando `claude --version` disponível no terminal
-- Python 3, com `python3 --version` ou `python --version` disponível no terminal
-
-No Windows, use o PowerShell. No Linux ou macOS, use o terminal padrão.
-
-## Instalação em uma máquina nova
-
-### 1. Escolha uma pasta de trabalho
-
-Não instale dentro de uma pasta de projeto. Recomendamos manter este repositório separado dos projetos que serão auditados.
-
-**Windows:**
+**Windows (PowerShell normal, sem ser administrador):**
 
 ```powershell
 cd $HOME
+git clone https://github.com/FernandesManu/agents-for-development.git
+cd agents-for-development
+python instalar.py
 ```
 
 **Linux/macOS:**
 
 ```bash
 cd ~
-```
-
-### 2. Clone o repositório
-
-```bash
 git clone https://github.com/FernandesManu/agents-for-development.git
 cd agents-for-development
+python3 instalar.py
 ```
 
-### 3. Verifique o conteúdo disponível
+Depois, feche e abra o Claude Code e pergunte "quais agentes você tem disponíveis?".
 
-```bash
+Os agentes ficam na pasta do usuário e valem para todos os projetos da máquina. O `auditor-branch` ainda precisa de uma [configuração em cada projeto](docs/auditor-branch.md#configuração-em-cada-projeto-uma-vez-por-projeto).
+
+## Atualizar
+
+```powershell
+cd $HOME\agents-for-development
 git pull
-find . -maxdepth 3 -type f
+python instalar.py
 ```
 
-No Windows, use:
+Edite os agentes sempre neste repositório, não em `~/.claude`. Se a versão instalada for diferente da nova, o instalador guarda a anterior com a extensão `.bak`.
 
-```powershell
-git pull
-Get-ChildItem -Recurse -File
-```
+## Usar o ATUALIZADOR_FEATURE_BRANCH
 
-Quando novos agentes ou hooks forem adicionados a este repositório, eles devem aparecer em suas próprias pastas após o `git pull`.
+1. Commite tudo e peça no Claude Code:
+   > Use o ATUALIZADOR_FEATURE_BRANCH no branch minha-feature. Base: main.
+2. Ele confere o branch e para. Faça um ZIP da pasta do projeto, incluindo a pasta oculta `.git`, e responda "backup feito".
+3. Se houver conflitos, ele mostra quais são e para. Resolva no editor e responda "conflitos resolvidos".
 
-### 4. Instale os agentes pessoais
+Informe sempre a base: sem ela, o agente usa `main`. O `auditor-branch` usa `develop` como padrão.
 
-Crie as pastas do Claude Code:
+## Adicionar um agente
 
-**Windows:**
+1. Coloque o arquivo em `agents/` e, se houver, o hook em `hooks/`.
+2. Acrescente uma linha na tabela de agentes.
+3. Rode `instalar.py`, teste, faça commit e push.
 
-```powershell
-New-Item -ItemType Directory -Force $HOME\.claude\agents
-New-Item -ItemType Directory -Force $HOME\.claude\hooks
-```
+Este repositório é público: não inclua senhas, tokens, `.env` nem informações internas de trabalho.
 
-**Linux/macOS:**
+## Problemas comuns
 
-```bash
-mkdir -p ~/.claude/agents ~/.claude/hooks
-```
-
-Se o repositório possuir uma pasta `agents`, copie os arquivos Markdown de agentes:
-
-**Windows:**
-
-```powershell
-Copy-Item .\agents\*.md $HOME\.claude\agents\ -Force
-```
-
-**Linux/macOS:**
-
-```bash
-cp agents/*.md ~/.claude/agents/
-```
-
-Se o repositório possuir uma pasta `hooks`, copie os hooks:
-
-**Windows:**
-
-```powershell
-Copy-Item .\hooks\*.py $HOME\.claude\hooks\ -Force
-```
-
-**Linux/macOS:**
-
-```bash
-cp hooks/*.py ~/.claude/hooks/
-```
-
-### 5. Ajuste caminhos absolutos
-
-Agentes que executam hooks precisam apontar para o caminho real do hook na máquina atual.
-
-**Windows:**
-
-```yaml
-command: 'python "C:/Users/SEU_USUARIO/.claude/hooks/NOME_DO_HOOK.py"'
-```
-
-**Linux/macOS:**
-
-```yaml
-command: 'python3 ~/.claude/hooks/NOME_DO_HOOK.py'
-```
-
-Substitua `SEU_USUARIO` e `NOME_DO_HOOK.py` pelos valores correspondentes ao arquivo instalado.
-
-### 6. Reinicie e confira os agentes
-
-Feche o Claude Code caso ele esteja aberto. Depois:
-
-```bash
-claude
-```
-
-Dentro do Claude Code, execute:
-
-```text
-/agents
-```
-
-Confirme que os agentes instalados aparecem na lista.
-
-## Instalação em um projeto
-
-Execute estes passos na raiz de cada projeto.
-
-### 1. Crie a pasta local do Claude Code
-
-**Windows:**
-
-```powershell
-New-Item -ItemType Directory -Force .claude
-```
-
-**Linux/macOS:**
-
-```bash
-mkdir -p .claude
-```
-
-### 2. Copie as configurações específicas do repositório
-
-Quando uma pasta `templates` existir, copie os arquivos necessários:
-
-**Windows:**
-
-```powershell
-Copy-Item "CAMINHO_COMPLETO\agents-for-development\templates\*" .\.claude\ -Recurse -Force
-```
-
-**Linux/macOS:**
-
-```bash
-cp -R CAMINHO_COMPLETO/agents-for-development/templates/* .claude/
-```
-
-Substitua `CAMINHO_COMPLETO` pelo caminho absoluto da pasta clonada.
-
-### 3. Exclua `.claude` apenas da configuração local do Git
-
-Isso impede que os arquivos locais do Claude Code entrem no repositório sem alterar o `.gitignore` compartilhado.
-
-**Windows:**
-
-```powershell
-Add-Content -Path .git\info\exclude -Value ".claude/"
-```
-
-**Linux/macOS:**
-
-```bash
-printf '%s\n' '.claude/' >> .git/info/exclude
-```
-
-### 4. Faça ajustes específicos do projeto
-
-Antes de usar um agente, confirme:
-
-- o comando de formatação do projeto;
-- o comando dos testes;
-- a branch base usada nas revisões;
-- os fluxos que o agente poderá executar;
-- se o ambiente não aponta para banco ou serviços de produção.
-
-Não conceda permissões amplas a um agente até revisar os arquivos e comandos que ele pode executar.
-
-## Atualização
-
-Na máquina em que o repositório foi instalado:
-
-```bash
-cd agents-for-development
-git pull
-```
-
-Repita a cópia dos agentes e hooks para `~/.claude/agents` e `~/.claude/hooks`, ou para os diretórios correspondentes no Windows.
-
-## Solução de problemas
-
-### O agente não aparece
-
-- confirme que o arquivo termina em `.md`;
-- confirme que ele está em `~/.claude/agents` no Linux/macOS ou `%USERPROFILE%\.claude\agents` no Windows;
-- feche e abra o Claude Code novamente;
-- execute `claude --debug` para ver mensagens de inicialização.
-
-### O hook não é encontrado
-
-- confirme o caminho absoluto do arquivo;
-- confirme que o interpretador está instalado;
-- execute manualmente o hook com uma entrada de teste antes de associá-lo ao agente.
-
-### Os comandos são bloqueados
-
-Os hooks de segurança podem bloquear operações fora da lista permitida. Revise o hook e permita somente o que o projeto realmente precisa.
+- **O agente não aparece:** confirme que o arquivo `.md` está em `~/.claude/agents` (no Windows, `%USERPROFILE%\.claude\agents`) e reabra o Claude Code.
+- **O hook não é encontrado:** rode `instalar.py` de novo e veja se aparece algum aviso de "ATENCAO".
+- **Comandos bloqueados:** o hook do agente só libera os comandos da lista dele. Revise o hook e permita apenas o que o projeto precisa.

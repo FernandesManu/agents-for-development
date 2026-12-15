@@ -1,4 +1,6 @@
-# agents for development
+# auditor-branch
+
+> Para instalar, siga o [README](../README.md): o `instalar.py` substitui os passos 1 a 4 da instalação abaixo.
 
 Meus agentes do Claude Code para desenvolvimento.
 
